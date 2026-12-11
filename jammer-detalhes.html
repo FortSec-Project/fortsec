@@ -273,6 +273,23 @@
             font-size: 20px;
         }
 
+        .price-old {
+            font-family: 'Ubuntu Mono', monospace;
+            font-size: 18px;
+            color: #888;
+            text-decoration: line-through;
+            margin-bottom: 4px;
+        }
+
+        .price-promo-note {
+            font-family: 'Ubuntu Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: #ff6644;
+            margin-top: 12px;
+        }
+
         .price-badges {
             display: flex;
             gap: 10px;
@@ -356,7 +373,9 @@
 
             <div class="price-block">
                 <div class="price-label">VALOR</div>
-                <div class="price-value">R$350<span class="price-cents">,00</span></div>
+                <div class="price-old">R$ 350,00</div>
+                <div class="price-value">R$315<span class="price-cents">,00</span></div>
+                <div class="price-promo-note">🔥 PROMOÇÃO — ENQUANTO DURAR O ESTOQUE</div>
                 <div class="price-badges">
                     <span class="badge badge-pix">⚡ PIX</span>
                     <span class="badge badge-pix" style="background:rgba(153,69,255,0.15);border-color:rgba(153,69,255,0.4);color:#9945ff;">💳 CRÉDITO ATÉ 5X</span>
