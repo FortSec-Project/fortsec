@@ -31,7 +31,7 @@
             min-height:100vh;
         }
 
-        /* ── LOGIN ── */
+
         #loginScreen {
             display:flex; align-items:center; justify-content:center;
             min-height:100vh;
@@ -77,7 +77,7 @@
         }
         .login-err.show { display:block; }
 
-        /* ── PAINEL ── */
+
         #dashboard { display:none; }
 
         .topbar {
@@ -101,7 +101,7 @@
 
         .main { max-width:1200px; margin:0 auto; padding:32px; display:flex; flex-direction:column; gap:28px; }
 
-        /* Cards */
+
         .card {
             background:var(--dark);
             border-radius:16px;
@@ -123,7 +123,7 @@
 
         .card-body { padding:24px 28px; }
 
-        /* Estoque */
+
         .stock-display {
             display:flex; align-items:center; gap:32px; flex-wrap:wrap;
         }
@@ -180,7 +180,7 @@
         .toast.show { opacity:1; transform:translateY(0); }
         .toast.err  { border-color:var(--red); color:var(--red); }
 
-        /* Tabs */
+
         .tabs { display:flex; gap:8px; padding:20px 28px 0; }
         .tab-btn {
             font-family:'Ubuntu Mono',monospace; font-size:11px; letter-spacing:2px;
@@ -195,7 +195,7 @@
         .tab-panel { display:none; }
         .tab-panel.active { display:block; }
 
-        /* Tabela de pedidos */
+
         .table-wrap { overflow-x:auto; }
 
         table { width:100%; border-collapse:collapse; font-family:'Ubuntu Mono',monospace; font-size:12px; }
@@ -232,7 +232,7 @@
             font-family:'Ubuntu Mono',monospace; font-size:13px; color:var(--dim);
         }
 
-        /* Search */
+
         .search-bar {
             padding:0 28px 16px;
         }
@@ -245,7 +245,7 @@
         }
         .search-input:focus { border-color:var(--cyan); }
 
-        /* Waitlist */
+
         .waitlist-grid {
             display:flex; flex-wrap:wrap; gap:10px;
         }
@@ -384,7 +384,6 @@
     let adminToken  = '';
     let allPedidos  = [];
 
-    // ── Captcha matemático ────────────────────────────────
     let captchaAnswer = 0;
 
     function gerarCaptcha() {
@@ -401,9 +400,8 @@
         document.getElementById('captchaInput').value = '';
     }
 
-    // ── Bloqueio por tentativas ───────────────────────────
     const MAX_TENTATIVAS = 5;
-    const BLOQUEIO_MS    = 10 * 60 * 1000; // 10 minutos
+    const BLOQUEIO_MS    = 10 * 60 * 1000;
     const STORAGE_KEY    = '_fs_lock';
 
     function getBloqueio() {
@@ -453,7 +451,6 @@
         return true;
     }
 
-    // ── Login ─────────────────────────────────────────────
     window.login = async function () {
         if (verificarBloqueio()) return;
 
@@ -511,17 +508,28 @@
         gerarCaptcha();
     };
 
-    // Revalidar sessão ao carregar
     window.addEventListener('DOMContentLoaded', async () => {
         gerarCaptcha();
         if (verificarBloqueio()) return;
         const saved = sessionStorage.getItem('admin_token');
         if (!saved) return;
-        document.getElementById('tokenInput').value = saved;
-        await window.login();
+
+        try {
+            const r = await fetch('/api/admin?action=dashboard', {
+                headers: { 'Authorization': `Bearer ${saved}` }
+            });
+            if (!r.ok) {
+                sessionStorage.removeItem('admin_token');
+                return;
+            }
+            adminToken = saved;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').style.display   = 'block';
+            renderDashboard(await r.json());
+        } catch (_) {
+        }
     });
 
-    // ── Carregar / Render ─────────────────────────────────
     window.carregarDados = async function () {
         if (!adminToken) return;
         const r = await fetch('/api/admin?action=dashboard', {
@@ -533,18 +541,15 @@
     };
 
     function renderDashboard(d) {
-        // Estoque
         const qtd = d.estoque ?? 0;
         const el  = document.getElementById('stockNum');
         el.textContent = qtd;
         el.className   = `stock-number ${qtd === 0 ? 'out' : qtd <= 3 ? 'low' : 'ok'}`;
         document.getElementById('newQty').value = qtd;
 
-        // Pedidos
         allPedidos = d.pedidos || [];
         filtrarPedidos();
 
-        // Waitlist
         const wl = d.waitlist || [];
         document.getElementById('waitlistCount').textContent = `${wl.length} e-mail(s) na lista`;
         const grid  = document.getElementById('waitlistGrid');
@@ -605,7 +610,6 @@
 
         let lista = allPedidos;
 
-        // Oculta cancelados por padrão (sem filtro de status selecionado)
         if (!status) lista = lista.filter(p => p.status !== 'cancelado');
         else         lista = lista.filter(p => (p.status || 'pendente') === status);
 
@@ -618,7 +622,6 @@
         renderPedidos(lista);
     };
 
-    // ── Atualizar estoque ─────────────────────────────────
     window.atualizarEstoque = async function () {
         const qtd = parseInt(document.getElementById('newQty').value, 10);
         if (isNaN(qtd) || qtd < 0) { toast('Quantidade inválida', true); return; }
@@ -640,7 +643,6 @@
         toast(msg);
     };
 
-    // ── Rastreio ──────────────────────────────────────────
     window.enviarRastreio = async function (paymentId) {
         const input  = document.getElementById(`r-${paymentId}`);
         const codigo = (input?.value || '').trim().toUpperCase();
@@ -660,7 +662,6 @@
         await carregarDados();
     };
 
-    // ── Tabs ──────────────────────────────────────────────
     window.switchTab = function (tab) {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -668,7 +669,6 @@
         document.getElementById(`tab-${tab}`).classList.add('active');
     };
 
-    // ── Helpers ───────────────────────────────────────────
     function esc(str) {
         if (typeof str !== 'string') return '';
         return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -683,7 +683,6 @@
         toastTimer = setTimeout(() => { el.classList.remove('show'); }, 3500);
     }
 
-    // Enter no login
     document.getElementById('tokenInput')?.addEventListener('keydown', e => {
         if (e.key === 'Enter') window.login();
     });
